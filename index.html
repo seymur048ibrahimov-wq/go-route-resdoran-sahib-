@@ -153,6 +153,38 @@ textarea{resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-
 .tg.on{background:var(--ok)}.tg.on::after{left:23px}
 .prev{width:100%;height:140px;object-fit:cover;border-radius:12px;background:#222;margin-top:8px}
 </style>
+<script>
+/* Girişdən sonra bildiriş icazəsi pəncərəsi. İcazə pəncərəsini brauzer yalnız toxunuşla açır. */
+window.__pushGate = function (enable) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "granted") { enable(false); return; }
+  if (document.getElementById("pushGate") || !document.body) return;
+  var box = document.createElement("div");
+  box.id = "pushGate";
+  box.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:20px;";
+  box.innerHTML = '<div style="background:#fff;color:#111;border-radius:20px;padding:24px;max-width:340px;width:100%;text-align:center;font-family:system-ui,sans-serif;">'
+    + '<div style="font-size:44px;">🔔</div>'
+    + '<div style="font-size:19px;font-weight:700;margin:8px 0;">Bildirişləri aktiv edin</div>'
+    + '<div id="pushGateText" style="font-size:14px;line-height:1.45;margin-bottom:16px;">Yeni sifarişlər və admin mesajları barədə dərhal xəbər tutun.</div>'
+    + '<button id="pushGateOn" style="width:100%;padding:14px;border:0;border-radius:12px;background:#111;color:#fff;font-size:16px;font-weight:700;">Aktiv et</button>'
+    + '<button id="pushGateLater" style="width:100%;padding:10px;margin-top:6px;border:0;background:none;color:#777;font-size:14px;">Sonra</button></div>';
+  document.body.appendChild(box);
+  var text = box.querySelector("#pushGateText"), on = box.querySelector("#pushGateOn");
+  function blocked() {
+    text.textContent = "Bildiriş icazəsi bağlıdır. Telefonda Ayarlar → Tətbiqlər → Go Route Restoran Sahibi (alınmasa Chrome) → Bildirişlər bölməsindən açın, sonra «Yoxla» basın.";
+    on.textContent = "Yoxla";
+  }
+  if (Notification.permission === "denied") blocked();
+  box.querySelector("#pushGateLater").onclick = function () { box.remove(); };
+  on.onclick = function () {
+    Promise.resolve(Notification.permission === "default" ? Notification.requestPermission() : Notification.permission)
+      .then(function () {
+        if (Notification.permission === "granted") { box.remove(); enable(true); }
+        else if (Notification.permission === "denied") blocked();
+      });
+  };
+};
+</script>
 </head>
 <body>
 
@@ -303,14 +335,11 @@ const db = getFirestore(app);
 
 /* ===================== PUSH (FCM) ===================== */
 /* Sahibin tokeni ayrıca sahədə saxlanır ki, işçi panelinin tokenini əvəz etməsin */
-let __pushBusy = false, __pushArmed = false;
+let __pushBusy = false;
 async function initPush(interactive){
   if(__pushBusy || !("Notification" in window) || !("serviceWorker" in navigator) || !auth.currentUser) return;
   let perm = Notification.permission;
-  if(perm === "default" && !interactive){
-    if(!__pushArmed){ __pushArmed = true; document.addEventListener("click", () => { __pushArmed = false; initPush(true); }, { once: true, capture: true }); }
-    return;
-  }
+  if(perm === "default" && !interactive) return; /* icazəni __pushGate pəncərəsi soruşur */
   __pushBusy = true;
   try{
     if(perm === "default") perm = await Notification.requestPermission();
@@ -695,7 +724,7 @@ function openPin(mode){
   setTimeout(() => $("pin1").focus(), 100);
 }
 function enter(){
-  initPush(false);
+  window.__pushGate(initPush);
   sessionStorage.setItem("sahibUnlocked", S.uid);
   S.entered = true; show("appRoot"); listen(); render();
 }
