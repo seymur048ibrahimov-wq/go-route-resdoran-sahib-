@@ -763,7 +763,7 @@ function doLock(){
 
 
 /* ===================== MENYU İDARƏETMƏSİ ===================== */
-const BUILTIN_CATS = [["Restoranlar","🍔"],["Market","🛒"],["İçkilər","🥤"],["Alkoqol","🍷"],["Aptek","💊"],["Gül","💐"],["Hədiyyə","🎁"],["Zoo","🐶"],["Uşaq","👶"],["Baxım","💄"],["Geyim","👕"],["Digər","✨"]];
+const BUILTIN_CATS = [["Restoranlar","🍔"],["Market","🛒"],["İçkilər","🥤"],["Alkoqol","🍷"],["Şirniyyat","🍰"],["Maşın hissələri","🔧"],["Balıq aləmi","🐟"],["Dekor","🛋️"],["Ev yeməkləri","🍲"],["Aptek","💊"],["Gül","💐"],["Hədiyyə","🎁"],["Zoo","🐶"],["Uşaq","👶"],["Baxım","💄"],["Geyim","👕"],["Digər","✨"]];
 function allCats(){
   const out = BUILTIN_CATS.map(([name, icon]) => ({name, icon}));
   (S.cats || []).forEach(c => { if(c && c.name && c.active !== false && !out.some(o => o.name === c.name)) out.push({name:c.name, icon:(c.icon && String(c.icon).length <= 4) ? c.icon : "✨"}); });
