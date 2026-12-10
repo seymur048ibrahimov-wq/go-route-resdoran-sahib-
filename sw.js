@@ -80,7 +80,7 @@ try {
     projectId: "bkaugo",
     storageBucket: "bkaugo.firebasestorage.app",
     messagingSenderId: "568740538737",
-    appId: "1:568740538737:web:9b2ab40d0b728789a1aed0"
+    appId: "1:568740538737:web:7f5401c0c7a2823ea1aed0"
   });
 
   const messaging = firebase.messaging();

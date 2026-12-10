@@ -294,12 +294,36 @@ const firebaseConfig = {
   projectId: "bkaugo",
   storageBucket: "bkaugo.firebasestorage.app",
   messagingSenderId: "568740538737",
-  appId: "1:568740538737:web:9b2ab40d0b728789a1aed0",
+  appId: "1:568740538737:web:7f5401c0c7a2823ea1aed0",
   measurementId: "G-44T95W0PSX"
 };
 const app = initializeApp(firebaseConfig, "goroute-sahib");
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+/* ===================== PUSH (FCM) ===================== */
+/* Sahibin tokeni ayrıca sahədə saxlanır ki, işçi panelinin tokenini əvəz etməsin */
+let __pushBusy = false, __pushArmed = false;
+async function initPush(interactive){
+  if(__pushBusy || !("Notification" in window) || !("serviceWorker" in navigator) || !auth.currentUser) return;
+  let perm = Notification.permission;
+  if(perm === "default" && !interactive){
+    if(!__pushArmed){ __pushArmed = true; document.addEventListener("click", () => { __pushArmed = false; initPush(true); }, { once: true, capture: true }); }
+    return;
+  }
+  __pushBusy = true;
+  try{
+    if(perm === "default") perm = await Notification.requestPermission();
+    if(perm !== "granted") return;
+    const msgMod = await import("https://www.gstatic.com/firebasejs/12.15.0/firebase-messaging.js");
+    if(!(await msgMod.isSupported().catch(() => false))) return;
+    const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+    await navigator.serviceWorker.ready;
+    const token = await msgMod.getToken(msgMod.getMessaging(app), { serviceWorkerRegistration: reg });
+    if(token) await updateDoc(doc(db, "restaurants", auth.currentUser.uid), { ownerFcmToken: token, ownerFcmTokenUpdatedAt: Date.now() });
+  }catch(e){ console.error("Push:", e); toast("Bildiriş qoşulmadı: " + ((e && (e.code || e.message)) || "xəta")); }
+  finally{ __pushBusy = false; }
+}
 
 /* ===================== KÖMƏKÇİLƏR ===================== */
 const $ = id => document.getElementById(id);
@@ -671,6 +695,7 @@ function openPin(mode){
   setTimeout(() => $("pin1").focus(), 100);
 }
 function enter(){
+  initPush(false);
   sessionStorage.setItem("sahibUnlocked", S.uid);
   S.entered = true; show("appRoot"); listen(); render();
 }
